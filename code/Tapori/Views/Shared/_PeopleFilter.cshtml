@@ -1,0 +1,17 @@
+@model (bool History, string? Search)
+<nav class="tabs">
+    <a asp-action="Index" class="@(!Model.History ? "active" : "")">@T["Active"]</a>
+    <a asp-action="Index" asp-route-history="true" class="@(Model.History ? "active" : "")">@T["History"]</a>
+</nav>
+<form method="get" asp-action="Index" class="filters">
+    <input type="hidden" name="history" value="@Model.History.ToString().ToLowerInvariant()" />
+    <span class="control search">
+        <ti name="search"/>
+        <input name="search" class="form-control" type="search" placeholder="@T["Name or email"]" aria-label="@T["Name or email"]" value="@Model.Search" />
+    </span>
+    <button class="btn" type="submit">@T["Search"]</button>
+    @if (Model.Search is not null)
+    {
+        <a class="text-btn" asp-action="Index" asp-route-history="@Model.History">@T["Clear"]</a>
+    }
+</form>

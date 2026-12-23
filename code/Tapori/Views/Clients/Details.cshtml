@@ -1,0 +1,72 @@
+@model ClientPage
+@{
+    var client = Model.Client;
+    var actor = (Account)Context.Items[IdentityServices.Current]!;
+    ViewData["Title"] = client.FullName();
+    bool active = client.ActiveAt(Clock.Now);
+    var end = client.PendingEnd(Clock.Now);
+}
+<a class="back" asp-action="Index" asp-route-history="@(!active)"><ti name="left"/>@T["Clients"]</a>
+<header class="page-head">
+    <h1>@client.FullName()</h1>
+    @if (active)
+    {
+        <a class="btn btn-primary" asp-controller="Appointments" asp-action="Create" asp-route-client="@client.Uid"><ti name="plus"/>@T["New appointment"]</a>
+    }
+</header>
+<div class="detail-grid">
+    <aside class="card padded stack">
+        <div class="split">
+            <h2>@T["Client details"]</h2>
+            <span class="state @(active ? "completed" : "")">@(active ? T["Active"] : T["Inactive"])</span>
+        </div>
+        <dl class="facts">
+            <dt>@T["Client ID"]</dt><dd>@client.Key</dd>
+            <dt>@T["Gender"]</dt><dd>@T[client.Gender]</dd>
+            <dt>@T["Email address"]</dt><dd>@(string.IsNullOrEmpty(client.Email) ? "—" : client.Email)</dd>
+        </dl>
+        <div>
+            <h3>@T["Care history"]</h3>
+            @foreach (var period in client.History.OrderByDescending(p => p.Start))
+            {
+                <p>@period.Start.ToString("d") – @(period.End?.ToString("d") ?? T["Present"])</p>
+            }
+        </div>
+        @if (actor.Manages())
+        {
+            <div class="actions">
+                <a class="btn" asp-area="Management" asp-controller="Clients" asp-action="Edit" asp-route-id="@client.Uid"><ti name="edit"/>@T["Edit"]</a>
+                @if (active && end is null)
+                {
+                    <a class="btn" asp-area="Management" asp-controller="Clients" asp-action="Deactivate" asp-route-id="@client.Uid">@T["Deactivate"]</a>
+                }
+                else
+                {
+                    <form asp-area="Management" asp-controller="Clients" asp-action="@(active ? "Withdraw" : "Reactivate")" asp-route-id="@client.Uid" method="post">
+                        <input type="hidden" name="version" value="@client.Version" />
+                        <button class="btn">@(active ? T["Withdraw deactivation"] : T["Reactivate"])</button>
+                    </form>
+                }
+                @if (actor.IsAdministrator())
+                {
+                    <a class="btn danger" asp-area="Management" asp-controller="Clients" asp-action="Delete" asp-route-id="@client.Uid"><ti name="trash"/>@T["Delete"]</a>
+                }
+            </div>
+        }
+    </aside>
+    <section class="card panel">
+        <h2 class="panel-title">@T["Appointments"]</h2>
+        @if (Model.Appointments.Length == 0)
+        {
+            <div class="empty"><ti name="calendar"/>@T["No appointments"]</div>
+        }
+        @foreach (var group in Model.Appointments.GroupBy(a => a.Date))
+        {
+            <h3 class="day-heading">@group.Key.ToString("D")</h3>
+            @foreach (var visit in group)
+            {
+                <partial name="_Visit" model="(visit, Model.Directory)" />
+            }
+        }
+    </section>
+</div>

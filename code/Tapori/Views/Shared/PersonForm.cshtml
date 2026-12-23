@@ -1,0 +1,69 @@
+@model PersonPage
+@{
+    var form = Model.Form;
+    var heading = Model.IsClient
+        ? (form.Id.HasValue ? "Edit client" : "New client")
+        : (form.Id.HasValue ? "Edit employee" : "New employee");
+    var back = Model.IsClient ? Url.Action("Index", "Clients", new { area = "" }) : Url.Action("Index", "Employees", new { area = "Management" });
+    ViewData["Title"] = T[heading];
+}
+<div class="narrow">
+    <a class="back" href="@back"><ti name="left"/>@T[Model.IsClient ? "Clients" : "Employees"]</a>
+    <header class="page-head"><h1>@ViewData["Title"]</h1></header>
+    @if (Model.Error is not null)
+    {
+        <div class="notice error" role="alert">
+            @T[Model.Error]
+            @if (Model.InactiveMatch is { } match)
+            {
+                <form method="post" asp-area="Management" asp-controller="Clients" asp-action="Reactivate" asp-route-id="@match.Uid">
+                    <input type="hidden" name="version" value="@match.Version"/>
+                    <button class="btn">@T["Reactivate"] @match.FullName()</button>
+                </form>
+            }
+        </div>
+    }
+    <form method="post" asp-action="Save" class="card padded stack" data-validate>
+        <input type="hidden" name="id" value="@form.Id"/>
+        <input type="hidden" name="version" value="@form.Version"/>
+        @if (Model.IsClient)
+        {
+            <label>@T["Client ID"]<input name="key" class="form-control" value="@form.Key" required/></label>
+        }
+        <div class="field-grid">
+            <label>@T["First name"]<input name="firstName" class="form-control" value="@form.FirstName" required/></label>
+            <label>@T["Last name"]<input name="lastName" class="form-control" value="@form.LastName" required/></label>
+        </div>
+        <div class="field-grid">
+            <label>
+                @T["Email address"] @if (Model.IsClient) { <span class="muted">(@T["Optional"])</span> }
+                <input type="email" name="email" class="form-control" value="@form.Email" required="@(!Model.IsClient)" />
+            </label>
+            <label>@T["Gender"]
+                <select name="gender" class="form-select" required>
+                    <option value="">@T["Select"]</option>
+                    @foreach (var gender in new[] { "Female", "Male", "Other", "Unspecified" })
+                    {
+                        <option value="@gender" selected="@(form.Gender == gender)">@T[gender]</option>
+                    }
+                </select>
+            </label>
+        </div>
+        @if (!Model.IsClient)
+        {
+            <label>@T["User account"] <span class="muted">(@T["Optional"])</span>
+                <select name="accountId" class="form-select">
+                    <option value="">@T["No linked account"]</option>
+                    @foreach (var account in Model.Accounts)
+                    {
+                        <option value="@account.Uid" selected="@(form.AccountId == account.Uid)">@account.Email</option>
+                    }
+                </select>
+            </label>
+        }
+        <div class="actions form-actions">
+            <a class="btn" href="@back">@T["Cancel"]</a>
+            <button type="submit" class="btn btn-primary">@T["Save"]</button>
+        </div>
+    </form>
+</div>

@@ -1,0 +1,38 @@
+@model SchedulePage
+@{
+    ViewData["Title"] = T["Appointments"];
+}
+<header class="page-head">
+    <div>
+        <div class="date-line">@Clock.Today.ToString("D")</div>
+        <h1>@T["Appointments"]</h1>
+    </div>
+    <a class="btn btn-primary" asp-action="Create"><ti name="plus"/>@T["New appointment"]</a>
+</header>
+<section class="card panel">
+    <nav class="tabs">
+        <a asp-action="Index" class="@(!Model.History ? "active" : "")">@T["Upcoming"]</a>
+        <a asp-action="Index" asp-route-history="true" class="@(Model.History ? "active" : "")">@T["History"]</a>
+    </nav>
+    <partial name="_Filter" model="Model" />
+    @if (Model.Items.Length == 0)
+    {
+        <div class="empty">
+            <div class="empty-icon"><ti name="calendar"/></div>
+            <h2>@(Model.Search is not null || Model.From.HasValue || Model.To.HasValue ? T["No matching appointments"] : Model.History ? T["No past appointments"] : T["No upcoming appointments"])</h2>
+            <a class="link" asp-action="Calendar">@T["View calendar"]<ti name="arrow"/></a>
+        </div>
+    }
+    @foreach (var day in Model.Items.GroupBy(a => a.Date))
+    {
+        <h2 class="day-heading">
+            @if (day.Key == Clock.Today) { <span>@T["Today"]</span> }
+            @day.Key.ToString("D")
+        </h2>
+        @foreach (var visit in day)
+        {
+            <partial name="_Visit" model="(visit, Model.Directory)" />
+        }
+    }
+    <partial name="_Pager" model="(Model.Page, Model.Pages)" />
+</section>

@@ -1,0 +1,26 @@
+@model SchedulePage
+@{
+    bool calendar = ViewContext.RouteData.Values["action"]?.ToString() == "Calendar";
+}
+<form asp-action="@(calendar ? "Calendar" : "Index")" method="get" class="filters">
+    @if (calendar)
+    {
+        <input type="hidden" name="month" value="@Model.Month.ToString("yyyy-MM")" />
+    }
+    else if (Model.History)
+    {
+        <input type="hidden" name="history" value="true" />
+    }
+    <span class="control search">
+        <ti name="search"/>
+        <input class="form-control" type="search" name="search" value="@Model.Search" aria-label="@T["Search clients"]" placeholder="@T["Search clients"]" />
+    </span>
+    <label class="inline-label">@T["From"]<input name="from" type="date" class="form-control" value="@Model.From?.ToString("yyyy-MM-dd")" /></label>
+    <label class="inline-label">@T["To"]<input name="to" type="date" class="form-control" value="@Model.To?.ToString("yyyy-MM-dd")" /></label>
+    <button class="btn" type="submit"><ti name="filter"/>@T["Filter"]</button>
+    @if (Model.Search is not null || Model.From.HasValue || Model.To.HasValue)
+    {
+        <a class="text-btn" asp-action="@(calendar ? "Calendar" : "Index")" asp-route-history="@Model.History"
+           asp-route-month="@(calendar ? Model.Month.ToString("yyyy-MM") : null)">@T["Clear"]</a>
+    }
+</form>

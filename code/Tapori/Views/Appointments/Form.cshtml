@@ -1,0 +1,149 @@
+@model BookingPage
+@{
+    var user = (Account)Context.Items[IdentityServices.Current]!;
+    var form = Model.Form;
+    bool edit = form.Mode == BookingMode.Edit;
+    bool copy = form.Mode == BookingMode.Copy;
+    bool manage = user.Manages();
+    bool selectPeople = manage && !copy;
+    bool confirm = Model.Preview is { CanSave: true, NeedsConfirmation: true };
+    ViewData["Title"] = T[edit ? "Edit appointment" : copy ? "Copy appointment" : "New appointment"];
+}
+<div class="narrow">
+    <a class="back" asp-action="Index"><ti name="left"/>@T["Appointments"]</a>
+    <header class="page-head"><h1>@ViewData["Title"]</h1></header>
+    @if (Model.Error is not null)
+    {
+        <div class="notice error" role="alert">@T[Model.Error]</div>
+    }
+    @if (Model.Preview is { CanSave: false } failed)
+    {
+        <section class="card panel conflicts">
+            @foreach (var item in failed.Conflicts)
+            {
+                <h2 class="day-heading">@item.Date.ToString("D")</h2>
+                <partial name="_Visit" model="(item, Model.Directory)" />
+            }
+        </section>
+    }
+    <form method="post" asp-action="Save" class="card padded stack" data-validate data-booking>
+        <input type="hidden" name="mode" value="@form.Mode"/>
+        <input type="hidden" name="source" value="@form.Source"/>
+        <input type="hidden" name="version" value="@form.Version"/>
+        <input type="hidden" name="confirmation" value="@form.Confirmation"/>
+        @if (copy)
+        {
+            <div class="notice">@T["changeCopyDate"] @T["Original date"] · @Model.Source!.Date.ToString("D")</div>
+        }
+        @if ((edit && !manage) || copy)
+        {
+            <div class="field-read"><span>@T["Client"]</span><strong>@Model.Directory.Name(Model.Source!.ClientId)</strong></div>
+        }
+        else
+        {
+            <label>@T["Client"]
+                <select class="form-select" name="clientId" required>
+                    <option value="">@T["Select a client"]</option>
+                    @foreach (var person in Model.Directory.Clients.Where(c => c.ActiveAt(Clock.Now) || c.ActiveAt(form.Date.ToDateTime(form.Time)) || c.Uid == form.ClientId))
+                    {
+                        <option value="@person.Uid" selected="@(person.Uid == form.ClientId)">@person.FullName()</option>
+                    }
+                </select>
+            </label>
+        }
+        @if (selectPeople)
+        {
+            <fieldset>
+                <legend>@T["Employees"]</legend>
+                <div class="check-grid" data-employees>
+                    @foreach (var person in Model.Directory.Employees.Where(e => e.Active || form.EmployeeIds.Contains(e.Uid)))
+                    {
+                        <label class="choice">
+                            <input type="checkbox" class="form-check-input" name="employeeIds" value="@person.Uid" checked="@form.EmployeeIds.Contains(person.Uid)" />
+                            @person.FullName()
+                        </label>
+                    }
+                </div>
+                @if (Model.Directory.Employees.All(e => !e.Active))
+                {
+                    <a class="link" asp-area="Management" asp-controller="Employees" asp-action="Create">@T["New employee"]<ti name="arrow"/></a>
+                }
+            </fieldset>
+        }
+        else if (Model.Source is not null)
+        {
+            <div class="field-read"><span>@T["Employees"]</span>@Model.Directory.Staff(Model.Source)</div>
+        }
+        <div class="field-grid three">
+            <label>@T["Date"]
+                <input type="date" name="date" class="form-control" value="@form.Date.ToString("yyyy-MM-dd")" required
+                    min="@(!manage && !edit ? Clock.Today.ToString("yyyy-MM-dd") : null)" />
+            </label>
+            <label>@T["Time"]
+                <input type="time" name="time" class="form-control" value="@form.Time.ToString("HH:mm")" required />
+            </label>
+            <label>@T["Minutes"]
+                <input type="number" name="duration" class="form-control" value="@form.Duration" min="1" max="1440" readonly="@copy" required />
+            </label>
+        </div>
+        @if (edit && !manage)
+        {
+            <div class="field-read"><span>@T["Notes"]</span><p class="visit-note">@Model.Source?.Text</p></div>
+        }
+        else
+        {
+            <label>@T["Notes"]<textarea class="form-control" name="text" rows="3">@form.Text</textarea></label>
+        }
+        @if (!edit && !copy)
+        {
+            <details class="repeat" open="@(form.Repeats > 0)">
+                <summary><ti name="repeat"/>@T["Repeat appointment"]<ti name="down"/></summary>
+                <div class="field-grid three">
+                    <label>@T["Additional visits"]<input name="repeats" class="form-control" type="number" value="@form.Repeats" min="0" required /></label>
+                    <label>@T["Every"]<input name="interval" class="form-control" type="number" min="1" value="@form.Interval" required /></label>
+                    <label>@T["Unit"]<select name="unit" class="form-select">
+                        <option value="Week" selected="@(form.Unit == RepeatUnit.Week)">@T["Weeks"]</option>
+                        <option value="Month" selected="@(form.Unit == RepeatUnit.Month)">@T["Months"]</option>
+                    </select></label>
+                </div>
+            </details>
+        }
+        @if (edit && Model.Source?.SeriesId is not null)
+        {
+            <fieldset>
+                <legend>@T["Apply schedule changes to"]</legend>
+                <label class="choice"><input type="radio" name="includeLater" value="false" checked="@(!form.IncludeLater)" />@T["Only this appointment"]</label>
+                <label class="choice"><input type="radio" name="includeLater" value="true" checked="@form.IncludeLater" />@T["This and all subsequent appointments"]</label>
+            </fieldset>
+        }
+        @if (edit && (Model.Source!.Start() < Clock.Now || Model.Source.Status is not null))
+        {
+            <label class="choice"><input type="checkbox" class="form-check-input" name="noShow" value="true" checked="@form.NoShow"/>@T["noShow"]</label>
+        }
+        @if (Model.Preview is { } preview)
+        {
+            <section id="preview" class="preview" data-preview>
+                <h2>@T["Review appointments"] (@preview.Items.Count)</h2>
+                @if (preview.Rescheduled)
+                {
+                    <p class="notice">@T["Confirm the new date, time and duration before saving."]</p>
+                }
+                <ol>
+                    @foreach (var item in preview.Items)
+                    {
+                        <li class="@(preview.Conflicts.Any(other => item.Overlaps(other)) ? "danger" : "")">
+                            <span>@item.Date.ToString("D")</span>
+                            <b>@item.Time.ToString("HH:mm") – @item.End().ToString("HH:mm")</b>
+                        </li>
+                    }
+                </ol>
+            </section>
+        }
+        <div class="actions form-actions">
+            <a class="btn" asp-action="Index">@T["Cancel"]</a>
+            <button type="submit" class="btn btn-primary" data-submit-label="@T["Save"]" data-review-label="@T["Review changes"]">
+                @(confirm ? T["Confirm and save"] : edit || form.Repeats > 0 ? T["Review changes"] : T["Save"])
+            </button>
+        </div>
+    </form>
+</div>

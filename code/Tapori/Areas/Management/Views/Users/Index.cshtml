@@ -1,0 +1,45 @@
+@model AccountList
+@{
+    ViewData["Title"] = T["Users"];
+    var actor = (Account)Context.Items[IdentityServices.Current]!;
+}
+<header class="page-head">
+    <h1>@T["Users"]</h1>
+    <a class="btn btn-primary" asp-action="Create"><ti name="plus"/>@T["New user"]</a>
+</header>
+<section class="card panel">
+    @foreach (var user in Model.Accounts)
+    {
+        var employee = Model.Employees.SingleOrDefault(e => e.Uid == user.EmployeeId);
+        bool edit = actor.IsAdministrator() || !user.IsAdministrator();
+        <div class="person-row users-row">
+            <span class="avatar">@user.Email.FirstOrDefault().ToString().ToUpper()</span>
+            <div>
+                <strong>@user.Email</strong>
+                <div class="muted">@T[user.IsAdministrator() ? "Administrator" : user.Manages() ? "Manager" : "User"] · @(employee?.FullName() ?? T["No linked employee"])</div>
+            </div>
+            <span class="state @(user.Active && user.EmailConfirmedOn.HasValue ? "completed" : "")">
+                @T[!user.Active ? "Inactive" : user.EmailConfirmedOn.HasValue ? "Active" : "Unverified"]
+            </span>
+            <div class="row-tools">
+                @if (edit)
+                {
+                    @if (!user.EmailConfirmedOn.HasValue && user.Active)
+                    {
+                        <form asp-action="SendVerification" asp-route-id="@user.Uid" method="post">
+                            <button class="btn"><ti name="mail"/>@T["Send verification"]</button>
+                        </form>
+                    }
+                    <a class="icon-btn" asp-action="Edit" asp-route-id="@user.Uid" title="@T["Edit"]" aria-label="@T["Edit"]"><ti name="edit"/></a>
+                    @if (!user.IsAdministrator() && user.Uid != actor.Uid)
+                    {
+                        <form asp-action="Toggle" asp-route-id="@user.Uid" method="post">
+                            <input type="hidden" name="version" value="@user.Version"/>
+                            <button class="btn" type="submit">@T[user.Active ? "Deactivate" : "Activate"]</button>
+                        </form>
+                    }
+                }
+            </div>
+        </div>
+    }
+</section>

@@ -1,0 +1,95 @@
+@model AccessPage
+@{
+    string title = Model.Mode switch
+    {
+        "login" => "Sign in",
+        "recover" => "Reset password",
+        "verify" => "Verify your email",
+        "sent" => "Check your inbox",
+        "change" => "Change password",
+        "activate" => "Set your password",
+        _ => "Reset password"
+    };
+    ViewData["Title"] = T[title];
+    bool verify = Model.Mode is "activate" or "verify";
+    bool login = Model.Mode == "login";
+    bool emailOnly = Model.Mode is "verify" or "recover";
+    bool change = Model.Mode == "change";
+    string action = Model.Mode switch
+    {
+        "login" => "Login",
+        "change" => "Change",
+        "verify" or "recover" => "Help",
+        _ => "SetPassword"
+    };
+}
+<div class="access-grid">
+    <div class="access-form">
+        <section>
+            <h1>@T[title]</h1>
+            @if (Model.Mode == "sent")
+            {
+                <p>@T["If your account is eligible, we have sent you a link. It expires in one hour."]</p>
+            }
+            else
+            {
+                @if (login)
+                {
+                    <p class="lead">@T["Use your Tapori account to continue."]</p>
+                }
+                else if (emailOnly)
+                {
+                    <p class="lead">@T["Enter your account email to receive a new link."]</p>
+                }
+                else
+                {
+                    <p class="lead">@T["passwordRules"]</p>
+                }
+                @if (Model.Message is string message)
+                {
+                    <div class="notice error" role="alert">@T[message]</div>
+                }
+                <form method="post" asp-action="@action" asp-controller="Account" class="stack" data-validate>
+                    @if (login || emailOnly)
+                    {
+                        <label>@T["Email address"]
+                            <span class="control"><ti name="mail"/><input class="form-control" type="email" name="email" autocomplete="username" required value="@Model.Email" placeholder="name@example.com" /></span>
+                        </label>
+                    }
+                    @if (login || change)
+                    {
+                        <label>
+                            <span class="label-line">
+                                @(login ? T["Password"] : T["Current password"])
+                                @if (login)
+                                {
+                                    <a asp-action="Help">@T["Forgot password?"]</a>
+                                }
+                            </span>
+                            <span class="control"><ti name="lock"/><input name="@(login ? "password" : "current")" class="form-control" autocomplete="current-password" type="password" required />
+                                <button type="button" class="reveal icon-btn" aria-label="@T["Show password"]" aria-pressed="false" data-reveal><ti name="eye"/></button>
+                            </span>
+                        </label>
+                    }
+                    @if (!login && !emailOnly)
+                    {
+                        <input type="hidden" name="token" value="@Model.Token" />
+                        <label>@T["New password"]<input name="password" class="form-control" autocomplete="new-password" type="password" required minlength="12" data-password-rule /></label>
+                        <label>@T["Confirm password"]<input name="confirmation" class="form-control" autocomplete="new-password" type="password" required data-match="password" /></label>
+                    }
+                    <input type="hidden" name="verify" value="@verify.ToString().ToLowerInvariant()" />
+                    <button class="btn btn-primary wide" type="submit">@(login ? T["Sign in"] : emailOnly ? T["Send link"] : T["Save password"])<ti name="arrow"/></button>
+                </form>
+            }
+            @if (login)
+            {
+                <a class="quiet-link" asp-action="Help" asp-route-verify="true">@T["Request a new verification link"]</a>
+            }
+            else if (!change)
+            {
+                <a class="quiet-link" asp-action="Login"><ti name="left"/>@T["Back to sign in"]</a>
+            }
+        </section>
+    </div>
+    <div class="access-photo" aria-hidden="true"></div>
+</div>

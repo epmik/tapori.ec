@@ -1,0 +1,23 @@
+@model string
+@{
+    ViewData["Title"] = T["Unable to continue"];
+}
+<section class="card padded narrow">
+    <h1>@ViewData["Title"]</h1>
+    <p role="alert">@T[Model]</p>
+    <div class="actions">
+        @if (Model == "unlinked")
+        {
+            <form method="post" asp-area="" asp-controller="Account" asp-action="Logout"><button class="btn">@T["Sign out"]</button></form>
+        }
+        else
+        {
+            <a class="btn" asp-area="" asp-controller="Appointments" asp-action="Index">@T["Home"]</a>
+        }
+        @if (Model == "expired")
+        {
+            <a class="btn" asp-area="" asp-controller="Account" asp-action="Help" asp-route-verify="true">@T["Request a new verification link"]</a>
+            <a class="btn" asp-area="" asp-controller="Account" asp-action="Help">@T["Reset password"]</a>
+        }
+    </div>
+</section>

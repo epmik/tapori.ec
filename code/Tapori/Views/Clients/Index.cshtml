@@ -1,0 +1,33 @@
+@model ClientList
+@{
+    ViewData["Title"] = T["Clients"];
+    var actor = (Account)Context.Items[IdentityServices.Current]!;
+}
+<header class="page-head">
+    <h1>@T["Clients"]</h1>
+    @if (actor.Manages())
+    {
+        <a class="btn btn-primary" asp-area="Management" asp-controller="Clients" asp-action="Create"><ti name="plus"/>@T["New client"]</a>
+    }
+</header>
+<section class="card panel">
+    <partial name="_PeopleFilter" model="(Model.History, Model.Search)" />
+    @if (Model.Clients.Length == 0)
+    {
+        <div class="empty"><div class="empty-icon"><ti name="clients"/></div><h2>@T["No clients found"]</h2></div>
+    }
+    @foreach (var client in Model.Clients)
+    {
+        <a class="person-row" asp-action="Details" asp-route-id="@client.Uid">
+            <span class="avatar">@client.FirstName.FirstOrDefault()@client.LastName.FirstOrDefault()</span>
+            <strong>@client.FullName()</strong>
+            <span class="muted">@client.Email</span>
+            @if (client.PendingEnd(Clock.Now) is DateTime end)
+            {
+                <span class="state noShow">@T["Until"] @end.ToString("d")</span>
+            }
+            <ti name="right"/>
+        </a>
+    }
+    <partial name="_Pager" model="(Model.Page, Model.Pages)" />
+</section>

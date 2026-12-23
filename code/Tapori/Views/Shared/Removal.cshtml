@@ -1,0 +1,77 @@
+@model RemovalPage
+@{
+    ViewData["Title"] = T[Model.Title];
+    string controller = ViewContext.RouteData.Values["controller"]!.ToString()!;
+    bool employee = controller == "Employees";
+    bool client = controller == "Clients";
+    bool visit = controller == "Appointments";
+    bool deactivateClient = client && Model.Operation == "Deactivate";
+    string? returnUrl = client ? Url.Action("Details", "Clients", new { area = "", id = Model.Id })
+        : Url.Action("Index", controller, new { area = employee ? "Management" : "" });
+}
+<div class="narrow">
+    <a class="back" href="@returnUrl"><ti name="left"/>@T["Back"]</a>
+    <header class="page-head"><h1>@ViewData["Title"]</h1></header>
+    <section class="card padded stack">
+        <h2>@Model.Label</h2>
+        @if (Model.IsSeries)
+        {
+            <nav class="tabs">
+                <a asp-action="Delete" asp-route-id="@Model.Id" class="@(!Model.Series ? "active" : "")">@T["Only this appointment"]</a>
+                <a asp-action="Delete" asp-route-id="@Model.Id" asp-route-series="true" class="@(Model.Series ? "active" : "")">@T["All future occurrences"]</a>
+            </nav>
+        }
+        @if (deactivateClient)
+        {
+            <form method="get" asp-action="Deactivate" asp-route-id="@Model.Id" class="actions" data-cutoff data-validate>
+                <label>@T["Deactivate from"]
+                    <input class="form-control" type="date" name="date" min="@Clock.Today.ToString("yyyy-MM-dd")" value="@(Model.Date ?? Clock.Today.ToString("yyyy-MM-dd"))" required />
+                </label>
+                <button class="btn">@T["Update preview"]</button>
+            </form>
+        }
+        <div class="notice error">
+            @if (employee)
+            {
+                @T["Shared appointments keep their other employees. Reassign or delete appointments with no employees left."]
+                @if (Model.DisableAccount)
+                {
+                    <strong>@T["The linked user account will also be disabled."]</strong>
+                }
+            }
+            else if (deactivateClient)
+            {
+                @T["The listed appointments will be permanently deleted immediately, even for a future deactivation."]
+            }
+            else if (client)
+            {
+                @T["This permanently deletes all client data and appointments. This cannot be undone."]
+            }
+            else
+            {
+                @T["The listed appointments will be permanently deleted. This cannot be undone."]
+            }
+        </div>
+        <h3>@T["Affected appointments"] (@Model.Affected.Length)</h3>
+        <div class="scope">
+            @foreach (var item in Model.Affected)
+            {
+                <div>
+                    <span><strong>@item.Start().ToString("g")</strong><br/>@Model.Directory.Name(item.ClientId) · @Model.Directory.Staff(item)</span>
+                    @if (employee)
+                    {
+                        <span class="@(item.EmployeeIds.Length == 1 ? "danger" : "muted")">@(item.EmployeeIds.Length == 1 ? T["Delete"] : T["Remove employee"])</span>
+                        <a class="btn" asp-area="" asp-controller="Appointments" asp-action="Edit" asp-route-id="@item.Uid">@T["Edit"]</a>
+                    }
+                </div>
+            }
+        </div>
+        <form asp-action="@Model.Operation" asp-route-id="@Model.Id" method="post" class="actions form-actions" data-destructive>
+            <input type="hidden" name="token" value="@Model.Confirmation" />
+            <input type="hidden" name="date" value="@Model.Date" />
+            <input type="hidden" name="series" value="@Model.Series.ToString().ToLowerInvariant()" />
+            <a class="btn" href="@returnUrl">@T["Cancel"]</a>
+            <button class="btn btn-primary" type="submit" disabled="@(visit && Model.Affected.Length == 0)">@T[Model.Operation == "Delete" ? "Confirm deletion" : "Confirm deactivation"]</button>
+        </form>
+    </section>
+</div>

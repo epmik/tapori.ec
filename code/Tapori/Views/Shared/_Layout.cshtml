@@ -1,0 +1,95 @@
+@{
+    var user = Context.Items[IdentityServices.Current] as Account;
+    var signedIn = user is not null;
+    bool showMenu = user is { MustChangePasswordOnNextLogin: false } && user.HasAccess();
+    string? controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    string? action = ViewContext.RouteData.Values["action"]?.ToString();
+    var link = Context.Request.PathBase + Context.Request.Path + Context.Request.QueryString;
+    string Active(string target, bool calendar = false) =>
+        controller == target && (action == "Calendar") == calendar ? "active" : "";
+}
+<!doctype html>
+<html lang="@T.Language" data-bs-theme="dark" data-bs-theme-base="neutral" data-bs-theme-primary="red">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101113" />
+    <title>@ViewData["Title"] · Tapori</title>
+    <link rel="icon" type="image/svg+xml" href="~/img/mark.svg" />
+    <link rel="stylesheet" href="~/lib/tabler/tabler.min.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/lib/tabler/tabler-themes.min.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
+    <script defer src="~/js/app.js" asp-append-version="true"></script>
+</head>
+<body class="@(showMenu ? "workspace" : "access")" data-required="@T["This field is required"]"
+      data-email="@T["invalidEmail"]" data-invalid="@T["invalid"]" data-password="@T["passwordRules"]"
+      data-mismatch="@T["mismatch"]" data-email-mismatch="@T["emailMismatch"]"
+      data-employees-required="@T["inactiveEmployee"]" data-hide-password="@T["Hide password"]">
+<a class="skip" href="#content">@T["Skip to content"]</a>
+<div class="shell">
+    <header class="mainbar">
+        <a class="brand" asp-area="" asp-controller="Appointments" asp-action="Index">
+            <img src="~/img/mark.svg" width="36" height="36" alt="" />Tapori
+        </a>
+        @if (showMenu)
+        {
+            <button type="button" class="icon-btn mobile-toggle" aria-label="@T["Navigation"]" aria-expanded="false" aria-controls="navigation" data-menu><ti name="menu"/></button>
+            <nav id="navigation" class="navigation" aria-label="@T["Navigation"]">
+                <a class="@Active("Appointments")" asp-area="" asp-controller="Appointments" asp-action="Index"><ti name="list"/>@T["Appointments"]</a>
+                <a class="@Active("Appointments", true)" asp-area="" asp-controller="Appointments" asp-action="Calendar"><ti name="calendar"/>@T["Calendar"]</a>
+                <a class="@Active("Clients")" asp-area="" asp-controller="Clients" asp-action="Index"><ti name="clients"/>@T["Clients"]</a>
+                @if (user!.Manages())
+                {
+                    <a class="@Active("Employees")" asp-area="Management" asp-controller="Employees" asp-action="Index"><ti name="staff"/>@T["Employees"]</a>
+                    <a class="@Active("Users")" asp-area="Management" asp-controller="Users" asp-action="Index"><ti name="shield"/>@T["Users"]</a>
+                }
+            </nav>
+        }
+        <div class="top-tools">
+            <form method="post" asp-area="" asp-controller="Account" asp-action="Language" class="language">
+                <input type="hidden" name="returnUrl" value="@link" />
+                <button class="plain" name="language" value="@(T.Spanish ? "en" : "es")" aria-label="@(T.Spanish ? "English" : "Español")">
+                    <ti name="world"/>@(T.Spanish ? "English" : "Español")
+                </button>
+            </form>
+            @if (user is not null)
+            {
+                <details class="profile">
+                    <summary class="avatar" aria-label="@T["My account"]">@user.Email[..1].ToUpper()</summary>
+                    <div class="profile-menu card">
+                        <strong>@user.Email</strong>
+                        @if (showMenu)
+                        {
+                            <a asp-area="" asp-controller="Account" asp-action="Change"><ti name="lock"/>@T["Change password"]</a>
+                        }
+                        <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+                            <button><ti name="logout"/>@T["Sign out"]</button>
+                        </form>
+                    </div>
+                </details>
+            }
+        </div>
+    </header>
+    <main id="content" class="@(showMenu ? "content" : "access-content")">
+        @if (TempData["Notice"] is string notice)
+        {
+            <div class="notice ok" role="status"><ti name="check"/>@T[notice]</div>
+        }
+        @RenderBody()
+    </main>
+</div>
+@if (signedIn)
+{
+    <dialog id="session-dialog" class="card" data-idle="@Settings.InactivityMinutes">
+        <h2>@T["Are you still there?"]</h2>
+        <p>@T["Your session is about to expire."]</p>
+        <form method="post" asp-area="" asp-controller="Account" asp-action="Extend" data-extend>
+            <button class="btn btn-primary" type="submit">@T["Stay signed in"]</button>
+        </form>
+        <form method="post" asp-area="" asp-controller="Account" asp-action="Logout" data-exit>
+            <button class="btn" type="submit">@T["Sign out"]</button>
+        </form>
+    </dialog>
+}
+</body>
+</html>

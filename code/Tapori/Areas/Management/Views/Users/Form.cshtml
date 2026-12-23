@@ -1,0 +1,41 @@
+@model UserPage
+@{
+    var form = Model.Form;
+    bool edit = form.Id.HasValue;
+    ViewData["Title"] = T[edit ? "Edit user" : "New user"];
+}
+<div class="narrow">
+    <a class="back" asp-action="Index"><ti name="left"/>@T["Users"]</a>
+    <header class="page-head"><h1>@ViewData["Title"]</h1></header>
+    @if (Model.Error is not null)
+    {
+        <div class="notice error" role="alert">@T[Model.Error]</div>
+    }
+    <form method="post" asp-action="Save" class="card padded stack" data-validate>
+        <input type="hidden" name="id" value="@form.Id"/>
+        <input type="hidden" name="version" value="@form.Version"/>
+        <label>@T["Email address"]<input class="form-control" name="email" type="email" value="@form.Email" readonly="@edit" required /></label>
+        @if (!edit)
+        {
+            <label>@T["Confirm email address"]<input class="form-control" name="confirmEmail" type="email" value="@form.ConfirmEmail" required data-match="email" />
+                <span class="hint">@T["This login address cannot be changed later."]</span>
+            </label>
+        }
+        <label>@T["Language"]
+            <select class="form-select" name="language">
+                <option value="en" selected="@(form.Language == "en")">English</option>
+                <option value="es" selected="@(form.Language == "es")">Español</option>
+            </select>
+        </label>
+        @if (!Model.Administrator)
+        {
+            <label class="choice"><input class="form-check-input" type="checkbox" name="manager" value="true" checked="@form.Manager" />@T["Manager"]</label>
+        }
+        <label class="choice"><input class="form-check-input" type="checkbox" name="mustChange" value="true" disabled="@(!edit)" checked="@(!edit || form.MustChange)" />@T["Require a password change at next sign-in"]</label>
+        <input type="hidden" name="mustChange" value="false" />
+        <div class="actions form-actions">
+            <a asp-action="Index" class="btn">@T["Cancel"]</a>
+            <button class="btn btn-primary" type="submit">@T["Save"]</button>
+        </div>
+    </form>
+</div>

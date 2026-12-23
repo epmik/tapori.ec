@@ -1,0 +1,69 @@
+@model SchedulePage
+@{
+    ViewData["Title"] = T["Calendar"];
+    var month = Model.Month;
+    int offset = ((int)month.DayOfWeek + 6) % 7;
+    var start = month.AddDays(-offset);
+    int weeks = (offset + DateTime.DaysInMonth(month.Year, month.Month) + 6) / 7;
+    var days = Model.Items.ToLookup(a => a.Date);
+    var user = (Account)Context.Items[IdentityServices.Current]!;
+    string MonthLink(int jump) => Url.Action("Calendar", new
+    {
+        month = month.AddMonths(jump).ToString("yyyy-MM"), search = Model.Search,
+        from = Model.From?.ToString("yyyy-MM-dd"), to = Model.To?.ToString("yyyy-MM-dd")
+    })!;
+}
+<header class="page-head">
+    <div><div class="date-line">@T["Calendar"]</div><h1>@month.ToString("MMMM yyyy")</h1></div>
+    <a class="btn btn-primary" asp-action="Create"><ti name="plus"/>@T["New appointment"]</a>
+</header>
+<section class="card panel">
+    <div class="calendar-tools">
+        <div class="actions">
+            <a class="icon-btn" href="@MonthLink(-1)" aria-label="@T["Previous month"]"><ti name="left"/></a>
+            <a asp-action="Calendar" class="btn">@T["Today"]</a>
+            <a class="icon-btn" href="@MonthLink(1)" aria-label="@T["Next month"]"><ti name="right"/></a>
+        </div>
+        <form method="get" asp-action="Calendar" class="actions">
+            <input type="month" name="month" value="@month.ToString("yyyy-MM")" class="form-control" aria-label="@T["Month"]" />
+            <button type="submit" class="btn">@T["Go"]</button>
+        </form>
+    </div>
+    <partial name="_Filter" model="Model" />
+    <div class="calendar">
+        @for (int i = 0; i < 7; i++)
+        {
+            <div class="weekday">@start.AddDays(i).ToString("ddd")</div>
+        }
+        @for (int i = 0; i < weeks * 7; i++)
+        {
+            var day = start.AddDays(i);
+            bool outside = day.Month != month.Month;
+            bool today = day == Clock.Today;
+            <section class="calendar-day @(outside ? "outside" : "") @(today ? "today" : "")">
+                <header>
+                    <time datetime="@day.ToString("yyyy-MM-dd")"><span class="mobile-day">@day.ToString("ddd") </span>@day.Day</time>
+                    @if (!outside && (user.Manages() || day >= Clock.Today))
+                    {
+                        <a asp-action="Create" asp-route-date="@day.ToString("yyyy-MM-dd")" class="icon-btn" title="@T["New appointment"]" aria-label="@T["New appointment"] @day.ToString("D")"><ti name="plus"/></a>
+                    }
+                </header>
+                @foreach (var visit in days[day])
+                {
+                    <details class="calendar-event @visit.State(Clock.Now)">
+                        <summary><b>@visit.Time.ToString("HH:mm")</b> @Model.Directory.Name(visit.ClientId)</summary>
+                        <div>
+                            <p>@Model.Directory.Staff(visit)</p>
+                            <p>@visit.Duration @T["min"] · @T[visit.State(Clock.Now)]</p>
+                            <p>@visit.Text</p>
+                            @if (visit.EditableBy(user))
+                            {
+                                <a asp-action="Edit" asp-route-id="@visit.Uid">@T["Edit"]</a>
+                            }
+                        </div>
+                    </details>
+                }
+            </section>
+        }
+    </div>
+</section>

@@ -1,0 +1,21 @@
+@model (int Current, int Total)
+@if (Model.Total > 1)
+{
+    var query = Context.Request.Query.ToDictionary(pair => pair.Key, pair => (string?)pair.Value.ToString());
+    string PageLink(int number)
+    {
+        query["page"] = number.ToString();
+        return Context.Request.PathBase + Context.Request.Path + QueryString.Create(query);
+    }
+    <nav class="pager" aria-label="@T["Pages"]">
+        @if (Model.Current > 1)
+        {
+            <a class="btn" href="@PageLink(Model.Current - 1)"><ti name="left"/>@T["Previous"]</a>
+        }
+        <span>@T["Page"] @Model.Current @T["of"] @Model.Total</span>
+        @if (Model.Current < Model.Total)
+        {
+            <a class="btn" href="@PageLink(Model.Current + 1)">@T["Next"]<ti name="right"/></a>
+        }
+    </nav>
+}
