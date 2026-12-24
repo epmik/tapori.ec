@@ -60,13 +60,9 @@
         {
             <div class="empty"><ti name="calendar"/>@T["No appointments"]</div>
         }
-        @foreach (var group in Model.Appointments.GroupBy(a => a.Date))
+        @foreach (var visit in Model.Appointments)
         {
-            <h3 class="day-heading">@group.Key.ToString("D")</h3>
-            @foreach (var visit in group)
-            {
-                <partial name="_Visit" model="(visit, Model.Directory)" />
-            }
+            <partial name="_Visit" model="(visit, Model.Directory, false)" />
         }
     </section>
 </div>

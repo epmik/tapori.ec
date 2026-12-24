@@ -50,18 +50,23 @@
                 </header>
                 @foreach (var visit in days[day])
                 {
-                    <details class="calendar-event @visit.State(Clock.Now)">
-                        <summary><b>@visit.Time.ToString("HH:mm")</b> @Model.Directory.Name(visit.ClientId)</summary>
-                        <div>
-                            <p>@Model.Directory.Staff(visit)</p>
-                            <p>@visit.Duration @T["min"] · @T[visit.State(Clock.Now)]</p>
-                            <p>@visit.Text</p>
-                            @if (visit.EditableBy(user))
-                            {
-                                <a asp-action="Edit" asp-route-id="@visit.Uid">@T["Edit"]</a>
-                            }
-                        </div>
-                    </details>
+                    @if (visit.EditableBy(user))
+                    {
+                        <a class="calendar-event @visit.State(Clock.Now)" asp-action="Edit" asp-route-id="@visit.Uid">
+                            <b>@visit.Time.ToString("HH:mm")</b> @Model.Directory.Name(visit.ClientId)
+                        </a>
+                    }
+                    else
+                    {
+                        <details class="calendar-event @visit.State(Clock.Now)">
+                            <summary><b>@visit.Time.ToString("HH:mm")</b> @Model.Directory.Name(visit.ClientId)</summary>
+                            <div>
+                                <p>@Model.Directory.Staff(visit)</p>
+                                <p>@visit.Duration @T["min"] · @T[visit.State(Clock.Now)]</p>
+                                <p>@visit.Text</p>
+                            </div>
+                        </details>
+                    }
                 }
             </section>
         }

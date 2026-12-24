@@ -58,12 +58,11 @@ public sealed class AppointmentsController(IClinicSession db, AppointmentService
     [HttpGet]
     public async Task<IActionResult> Create(DateOnly? date, Guid? client)
     {
-        var next = clock.Now.AddHours(1);
         var form = new BookingForm
         {
             ClientId = client ?? Guid.Empty,
-            Date = date ?? DateOnly.FromDateTime(next),
-            Time = new TimeOnly(next.Hour, 0),
+            Date = date ?? clock.Today,
+            Time = new TimeOnly(9, 0),
             Duration = options.DefaultDurationMinutes,
             EmployeeIds = Actor.EmployeeId is Guid employee ? [employee] : []
         };

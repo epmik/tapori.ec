@@ -3,10 +3,7 @@
     ViewData["Title"] = T["Appointments"];
 }
 <header class="page-head">
-    <div>
-        <div class="date-line">@Clock.Today.ToString("D")</div>
-        <h1>@T["Appointments"]</h1>
-    </div>
+    <h1>@T["Appointments"]</h1>
     <a class="btn btn-primary" asp-action="Create"><ti name="plus"/>@T["New appointment"]</a>
 </header>
 <section class="card panel">
@@ -23,16 +20,9 @@
             <a class="link" asp-action="Calendar">@T["View calendar"]<ti name="arrow"/></a>
         </div>
     }
-    @foreach (var day in Model.Items.GroupBy(a => a.Date))
+    @foreach (var visit in Model.Items)
     {
-        <h2 class="day-heading">
-            @if (day.Key == Clock.Today) { <span>@T["Today"]</span> }
-            @day.Key.ToString("D")
-        </h2>
-        @foreach (var visit in day)
-        {
-            <partial name="_Visit" model="(visit, Model.Directory)" />
-        }
+        <partial name="_Visit" model="(visit, Model.Directory, false)" />
     }
     <partial name="_Pager" model="(Model.Page, Model.Pages)" />
 </section>

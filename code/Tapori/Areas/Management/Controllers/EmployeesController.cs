@@ -30,10 +30,11 @@ public sealed class EmployeesController(IClinicSession db, ClinicClock clock, Co
     [HttpGet]
     public async Task<IActionResult> Edit(Guid id)
     {
-        var form = PersonForm.From(await db.Require<Employee>(id));
+        var employee = await db.Require<Employee>(id);
+        var form = PersonForm.From(employee);
         var accounts = await AvailableAccounts(id);
         form.AccountId = accounts.SingleOrDefault(a => a.EmployeeId == id)?.Uid;
-        return PersonEditor(new(form, false, accounts));
+        return PersonEditor(new(form, false, accounts, CanDeactivate: employee.Active));
     }
 
     [HttpPost]
@@ -46,7 +47,8 @@ public sealed class EmployeesController(IClinicSession db, ClinicClock clock, Co
             throw new RuleViolation("changed");
         var error = form.Validate(client: false);
         if (error is not null)
-            return PersonEditor(new(form, false, accounts, error));
+            return PersonEditor(new(form, false, accounts, error, CanDeactivate:
+                form.Id is Guid employeeId && (await db.Require<Employee>(employeeId)).Active));
 
         Employee person;
         if (form.Id is Guid id)

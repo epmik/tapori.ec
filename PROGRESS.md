@@ -1,5 +1,12 @@
 # Tapori development log
 
+## 24 December 2026
+
+- Verified GitHub `master` and the local starting commit both pointed to `1d74023`.
+- Preserved the original recurrence pattern when moving later appointments. Conflict cards hide notes for appointments outside the viewer's schedule.
+- Passed 22 Release tests including three integration tests against RavenDB 7.2.4. They cover simultaneous submissions, stale edits after deleting a series root, and employee and manager access to conflicts with English and Spanish warnings. Browser workflows remain to be checked.
+- To include the integration tests, set `$env:TAPORI_TEST_RAVEN_URL = "http://localhost:8080"` in PowerShell before running `dotnet test code/Tapori.sln -c Release`. Each test creates and removes its own uniquely named in-memory database on the local server. Without the variable these tests are skipped.
+
 ## 23 December 2026
 
 The active requirements are in the local AGENTS.md. Keep the file and all administrator and mail credentials outside version control. Teams are archived.
@@ -18,11 +25,11 @@ The active requirements are in the local AGENTS.md. Keep the file and all admini
 - [x] Added the RavenDB session, scheduling rules, account verification, lockout and email services.
 - [x] Added the MVC views, management area, English and Spanish messages, responsive styles and session warning.
 - [x] Published a Release build locally and started it with a separate in-memory RavenDB database. The login page returned five local SVG references and the sprite returned HTTP 200. All 24 icon names referenced in Razor are in the sprite.
-- [ ] Test persistence and concurrent writes against an isolated RavenDB 7.2 database.
+- [x] Test persistence and concurrent writes against an isolated RavenDB 7.2 database.
 - [ ] Exercise the English and Spanish workflows, including employee and manager permissions.
-- [ ] Verify the GitHub branch and published commit.
+- [x] Verify the GitHub branch and published commit.
 
-The managed shell has read-only access to the repository's Git metadata and restricted network access. No remote or commit has been created yet. Keep the local configuration, database and .local folder out of Git.
+Keep the local configuration, database and .local folder out of Git.
 
 ### Interface assets
 

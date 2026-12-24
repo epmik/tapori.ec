@@ -21,8 +21,7 @@
         <section class="card panel conflicts">
             @foreach (var item in failed.Conflicts)
             {
-                <h2 class="day-heading">@item.Date.ToString("D")</h2>
-                <partial name="_Visit" model="(item, Model.Directory)" />
+                <partial name="_Visit" model="(item, Model.Directory, true)" />
             }
         </section>
     }
@@ -82,7 +81,7 @@
             <label>@T["Time"]
                 <input type="time" name="time" class="form-control" value="@form.Time.ToString("HH:mm")" required />
             </label>
-            <label>@T["Minutes"]
+            <label>@T["Duration (in minutes)"]
                 <input type="number" name="duration" class="form-control" value="@form.Duration" min="1" max="1440" readonly="@copy" required />
             </label>
         </div>

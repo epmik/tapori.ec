@@ -32,7 +32,6 @@ public sealed class AppointmentService(IClinicSession db, ClinicClock clock, Cli
                 tracked.ClientId = item.ClientId;
                 tracked.Text = item.Text;
                 tracked.Status = item.Status;
-                tracked.Pattern = item.Pattern;
                 tracked.Touch();
             }
             else

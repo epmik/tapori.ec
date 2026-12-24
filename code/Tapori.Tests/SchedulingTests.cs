@@ -57,6 +57,7 @@ public sealed class SchedulingTests
         Assert.Equal(3, updated.Count);
         Assert.Equal(change.Date.AddDays(14), updated[1].Date);
         Assert.All(updated, a => Assert.Equal(series[0].Uid, a.SeriesId));
+        Assert.All(updated, a => Assert.Equal(series[0].Pattern, a.Pattern));
     }
 
     [Fact]

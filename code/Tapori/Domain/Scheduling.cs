@@ -145,8 +145,9 @@ public static class Scheduling
             // Preserve occurrence numbers so a deleted date stays a gap in the series.
             if (dateChanged && request.IncludeLater && previous.Pattern is { } pattern)
             {
+                // Use the selected date for this calculation only. Every surviving
+                // occurrence retains the series' original start and repeat rules.
                 var revised = pattern with { Anchor = request.Date };
-                item.Pattern = revised;
                 item.Date = revised.At(previous.Occurrence - original.Occurrence);
             }
             if (timeChanged)

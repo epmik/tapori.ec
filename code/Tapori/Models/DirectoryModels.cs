@@ -6,7 +6,7 @@ namespace Tapori.Models;
 public sealed record ClientList(Client[] Clients, string? Search, bool History, int Page, int Pages);
 public sealed record ClientPage(Client Client, Appointment[] Appointments, DirectoryData Directory);
 public sealed record EmployeeList(Employee[] Employees, Account[] Accounts, string? Search, bool History);
-public sealed record AccountList(Account[] Accounts, Employee[] Employees);
+public sealed record AccountList(Account[] Accounts, Employee[] Employees, bool Inactive);
 
 public sealed class PersonForm
 {
@@ -47,7 +47,7 @@ public sealed class PersonForm
 }
 
 public sealed record PersonPage(PersonForm Form, bool IsClient, Account[] Accounts, string? Error = null,
-    Client? InactiveMatch = null);
+    Client? InactiveMatch = null, bool CanDeactivate = false);
 
 public sealed class UserForm
 {
@@ -60,4 +60,5 @@ public sealed class UserForm
     public string Language { get; set; } = "en";
 }
 
-public sealed record UserPage(UserForm Form, bool Administrator = false, string? Error = null);
+public sealed record UserPage(UserForm Form, bool Administrator = false, string? Error = null,
+    bool Active = true, bool Verified = false, bool CanToggle = false);

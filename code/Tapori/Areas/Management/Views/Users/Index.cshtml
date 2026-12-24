@@ -8,6 +8,14 @@
     <a class="btn btn-primary" asp-action="Create"><ti name="plus"/>@T["New user"]</a>
 </header>
 <section class="card panel">
+    <nav class="tabs">
+        <a asp-action="Index" class="@(!Model.Inactive ? "active" : "")">@T["Active"]</a>
+        <a asp-action="Index" asp-route-inactive="true" class="@(Model.Inactive ? "active" : "")">@T["Inactive"]</a>
+    </nav>
+    @if (Model.Accounts.Length == 0)
+    {
+        <div class="empty"><h2>@T["No users found"]</h2></div>
+    }
     @foreach (var user in Model.Accounts)
     {
         var employee = Model.Employees.SingleOrDefault(e => e.Uid == user.EmployeeId);
@@ -15,31 +23,22 @@
         <div class="person-row users-row">
             <span class="avatar">@user.Email.FirstOrDefault().ToString().ToUpper()</span>
             <div>
-                <strong>@user.Email</strong>
-                <div class="muted">@T[user.IsAdministrator() ? "Administrator" : user.Manages() ? "Manager" : "User"] · @(employee?.FullName() ?? T["No linked employee"])</div>
-            </div>
-            <span class="state @(user.Active && user.EmailConfirmedOn.HasValue ? "completed" : "")">
-                @T[!user.Active ? "Inactive" : user.EmailConfirmedOn.HasValue ? "Active" : "Unverified"]
-            </span>
-            <div class="row-tools">
                 @if (edit)
                 {
-                    @if (!user.EmailConfirmedOn.HasValue && user.Active)
-                    {
-                        <form asp-action="SendVerification" asp-route-id="@user.Uid" method="post">
-                            <button class="btn"><ti name="mail"/>@T["Send verification"]</button>
-                        </form>
-                    }
-                    <a class="icon-btn" asp-action="Edit" asp-route-id="@user.Uid" title="@T["Edit"]" aria-label="@T["Edit"]"><ti name="edit"/></a>
-                    @if (!user.IsAdministrator() && user.Uid != actor.Uid)
-                    {
-                        <form asp-action="Toggle" asp-route-id="@user.Uid" method="post">
-                            <input type="hidden" name="version" value="@user.Version"/>
-                            <button class="btn" type="submit">@T[user.Active ? "Deactivate" : "Activate"]</button>
-                        </form>
-                    }
+                    <strong><a class="user-link" asp-action="Edit" asp-route-id="@user.Uid">@user.Email</a></strong>
                 }
+                else
+                {
+                    <strong>@user.Email</strong>
+                }
+                <div class="muted">@T[user.IsAdministrator() ? "Administrator" : user.Manages() ? "Manager" : "User"] · @(employee?.FullName() ?? T["No linked employee"])</div>
             </div>
+            @if (edit && !user.EmailConfirmedOn.HasValue && user.Active)
+            {
+                <form asp-action="SendVerification" asp-route-id="@user.Uid" method="post">
+                    <button class="btn"><ti name="mail"/>@T["Send verification"]</button>
+                </form>
+            }
         </div>
     }
 </section>

@@ -1,17 +1,21 @@
-@model (Appointment Item, DirectoryData Directory)
+@model (Appointment Item, DirectoryData Directory, bool Conflict)
 @{
     var user = (Account)Context.Items[IdentityServices.Current]!;
     var visit = Model.Item;
-    string state = visit.State(Clock.Now);
+    var when = $"{visit.Date:dd'/'MM'/'yyyy} {visit.Time:HH:mm} - {visit.End():HH:mm}";
     bool manage = user.Manages();
     bool canEdit = visit.EditableBy(user);
     var clientName = Model.Directory.Name(visit.ClientId);
 }
 <article class="visit">
-    <div class="visit-time">
-        <time>@visit.Time.ToString("HH:mm")</time>
-        <span>@visit.End().ToString("HH:mm")</span>
-    </div>
+    @if (canEdit)
+    {
+        <a class="visit-time" asp-area="" asp-controller="Appointments" asp-action="Edit" asp-route-id="@visit.Uid">@when</a>
+    }
+    else
+    {
+        <span class="visit-time">@when</span>
+    }
     <div class="visit-info">
         <div class="visit-title">
             <a asp-area="" asp-controller="Clients" asp-action="Details" asp-route-id="@visit.ClientId">@clientName</a>
@@ -21,16 +25,19 @@
             }
         </div>
         <span class="muted">@Model.Directory.Staff(visit)</span>
-        @if (!string.IsNullOrWhiteSpace(visit.Text))
+        @if (Model.Conflict && visit.VisibleTo(user) && !string.IsNullOrWhiteSpace(visit.Text))
         {
             <p class="visit-note">@visit.Text</p>
         }
     </div>
-    <span class="state @state">@T[state]</span>
+    @if (Model.Conflict)
+    {
+        var state = visit.State(Clock.Now);
+        <span class="state @state">@T[state]</span>
+    }
     @if (canEdit)
     {
         <div class="row-tools">
-            <a asp-area="" asp-controller="Appointments" asp-action="Edit" asp-route-id="@visit.Uid" class="icon-btn" aria-label="@T["Edit"]" title="@T["Edit"]"><ti name="edit"/></a>
             <details class="more">
                 <summary class="icon-btn" aria-label="@T["More actions"]"><ti name="dots"/></summary>
                 <div class="profile-menu card">

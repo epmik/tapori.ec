@@ -5,11 +5,25 @@
     ViewData["Title"] = T[edit ? "Edit user" : "New user"];
 }
 <div class="narrow">
-    <a class="back" asp-action="Index"><ti name="left"/>@T["Users"]</a>
-    <header class="page-head"><h1>@ViewData["Title"]</h1></header>
+    <a class="back" asp-action="Index" asp-route-inactive="@(!Model.Active)"><ti name="left"/>@T["Users"]</a>
+    <header class="page-head">
+        <h1>@ViewData["Title"]</h1>
+        @if (edit)
+        {
+            <span class="state @(Model.Active && Model.Verified ? "completed" : "")">
+                @T[!Model.Active ? "Inactive" : Model.Verified ? "Active" : "Unverified"]
+            </span>
+        }
+    </header>
     @if (Model.Error is not null)
     {
         <div class="notice error" role="alert">@T[Model.Error]</div>
+    }
+    @if (Model.CanToggle)
+    {
+        <form id="toggle-user" asp-action="Toggle" asp-route-id="@form.Id" method="post">
+            <input type="hidden" name="version" value="@form.Version"/>
+        </form>
     }
     <form method="post" asp-action="Save" class="card padded stack" data-validate>
         <input type="hidden" name="id" value="@form.Id"/>
@@ -34,7 +48,11 @@
         <label class="choice"><input class="form-check-input" type="checkbox" name="mustChange" value="true" disabled="@(!edit)" checked="@(!edit || form.MustChange)" />@T["Require a password change at next sign-in"]</label>
         <input type="hidden" name="mustChange" value="false" />
         <div class="actions form-actions">
-            <a asp-action="Index" class="btn">@T["Cancel"]</a>
+            @if (Model.CanToggle)
+            {
+                <button class="btn @(Model.Active ? "danger" : "")" type="submit" form="toggle-user">@T[Model.Active ? "Deactivate" : "Activate"]</button>
+            }
+            <a asp-action="Index" asp-route-inactive="@(!Model.Active)" class="btn">@T["Cancel"]</a>
             <button class="btn btn-primary" type="submit">@T["Save"]</button>
         </div>
     </form>

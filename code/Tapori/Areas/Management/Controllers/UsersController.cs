@@ -9,10 +9,10 @@ namespace Tapori.Areas.Management.Controllers;
 public sealed class UsersController(IClinicSession db, IdentityServices identity, ClinicOptions options) : ManagementController
 {
     [HttpGet]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(bool inactive = false)
     {
-        var users = (await db.All<Account>()).OrderByDescending(a => a.Active).ThenBy(a => a.Email).ToArray();
-        return View(new AccountList(users, await db.All<Employee>()));
+        var users = (await db.All<Account>()).Where(a => a.Active != inactive).OrderBy(a => a.Email).ToArray();
+        return View(new AccountList(users, await db.All<Employee>(), inactive));
     }
 
     [HttpGet]
@@ -35,7 +35,9 @@ public sealed class UsersController(IClinicSession db, IdentityServices identity
             Id = id, Version = user.Version, Email = user.Email, Manager = user.Roles.Contains(Roles.Manager),
             MustChange = user.MustChangePasswordOnNextLogin, Language = user.Language
         };
-        return View("Form", new UserPage(form, user.IsAdministrator()));
+        return View("Form", new UserPage(form, user.IsAdministrator(),
+            Active: user.Active, Verified: user.EmailConfirmedOn.HasValue,
+            CanToggle: !user.IsAdministrator() && user.Uid != Actor.Uid));
     }
 
     [HttpPost]
@@ -75,7 +77,7 @@ public sealed class UsersController(IClinicSession db, IdentityServices identity
         await db.Save();
         if (account.Uid == Actor.Uid)
             await IdentityServices.IssueCookie(HttpContext, account);
-        return Saved(nameof(Index));
+        return Saved(nameof(Index), values: new { inactive = !account.Active });
     }
 
     [HttpPost]
@@ -91,7 +93,7 @@ public sealed class UsersController(IClinicSession db, IdentityServices identity
         account.SetActive(!account.Active);
         account.Touch();
         await db.Save();
-        return Saved(nameof(Index));
+        return Saved(nameof(Index), values: new { inactive = !account.Active });
     }
 
     [HttpPost]

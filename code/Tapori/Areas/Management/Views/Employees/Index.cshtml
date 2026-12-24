@@ -15,17 +15,10 @@
     @foreach (var member in Model.Employees)
     {
         var account = Model.Accounts.SingleOrDefault(a => a.EmployeeId == member.Uid);
-        <div class="person-row">
+        <a class="person-row" asp-action="Edit" asp-route-id="@member.Uid">
             <span class="avatar">@member.FirstName.FirstOrDefault()@member.LastName.FirstOrDefault()</span>
             <div><strong>@member.FullName()</strong><div class="muted">@member.Email</div></div>
             <div class="muted">@(account?.Email ?? T["No linked account"])</div>
-            <div class="row-tools">
-                <a class="icon-btn" asp-action="Edit" asp-route-id="@member.Uid" title="@T["Edit"]" aria-label="@T["Edit"]"><ti name="edit"/></a>
-                @if (member.Active)
-                {
-                    <a class="btn" asp-action="Deactivate" asp-route-id="@member.Uid">@T["Deactivate"]</a>
-                }
-            </div>
-        </div>
+        </a>
     }
 </section>
